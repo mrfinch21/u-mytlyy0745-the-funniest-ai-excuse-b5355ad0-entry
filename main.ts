@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,5 +23,12 @@ writeFileSync(join(outDir, "entry.txt"), LINE, "utf8");
 const written = readFileSync(join(outDir, "entry.txt"), "utf8");
 if (written !== LINE) {
   throw new Error("entry.txt does not match the reviewed line");
+}
+// Integrity check: the bytes on disk must hash exactly like the reviewed
+// line, so a silent encoding or truncation fault cannot pass the check
+// above while changing what the gate scores.
+const digest = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
+if (digest(written) !== digest(LINE)) {
+  throw new Error("entry.txt sha256 does not match the reviewed line");
 }
 console.log(`wrote ${LINE.length}-character entry to ${join(outDir, "entry.txt")}`);
